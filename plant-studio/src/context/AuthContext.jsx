@@ -1,12 +1,12 @@
 import { createContext, useContext, useState } from "react";
-import { login as loginApi } from "../api";
+import { login as loginApi, register as registerApi } from "../api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const storedUser = localStorage.getItem("user");
-    return storedUser ? JSON.parse(storedUser) : null;  
+    return storedUser ? JSON.parse(storedUser) : null;
   });
 
   const login = async (email, password) => {
@@ -17,6 +17,11 @@ export function AuthProvider({ children }) {
 
     setUser(data.user);
 
+    return data;
+  };
+
+  const register = async (email, password) => {
+    const data = await registerApi(email, password);
     return data;
   };
 
@@ -34,6 +39,7 @@ export function AuthProvider({ children }) {
         isLoggedIn: !!user,
         isAdmin: user?.is_admin === true,
         login,
+        register,
         logout,
       }}
     >

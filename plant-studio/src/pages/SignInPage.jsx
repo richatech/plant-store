@@ -1,32 +1,62 @@
+import { useState } from "react";
+import { Formik, Form, Field, ErrorMessage } from "formik";
+import * as Yup from "yup";
 import heroImg from '../assets/hero.jpeg'
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from "react-router-dom";
 
+const passwordValidation = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+const emailValidation = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validationSchema = Yup.object({
+  email: Yup.string()
+    .trim()
+    .matches(emailValidation, "Please enter a valid email address with a domain")
+    .required("Email is required"),
+  password: Yup.string()
+    .required("Password is required")
+    .min(8, "Password must be at least 8 characters")
+    .matches(
+      passwordValidation,
+      "Password must contain at least 8 characters, including letters and numbers"
+    ),
+});
+
 export default function SignInPage({ onBack }) {
-  const { login } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
+  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = async (e) => {
-  e.preventDefault();
+  const initialValues = {
+    email: "",
+    password: "",
+  };
 
-  try {
-    const data = await login(email.value, password.value);
-    const {access_token, user, is_admin} = data;
+  const handleSubmit = async (values, { setSubmitting }) => {
+    try {
+      if (isRegisterMode) {
+        await register(values.email, values.password);
+      }
 
-    localStorage.setItem("access_token", access_token);
-    localStorage.setItem("user", JSON.stringify(user));
+      const data = await login(values.email, values.password);
+      const { user, is_admin } = data;
 
-    console.log("Login successful", user);
-    if (is_admin) {
-      navigate("/admin");
-    } else {
-      navigate("/");
+      console.log(isRegisterMode ? "Registration and login successful" : "Login successful", user);
+
+      if (is_admin) {
+        navigate("/admin");
+      } else {
+        navigate("/");
+      }
+    } catch (error) {
+      console.error(error);
+      alert(error.message);
+    } finally {
+      setSubmitting(false);
+      setIsSubmitting(false);
     }
-  } catch (error) {
-    console.error(error);
-    alert(error.message);
-  }
-};
+  };
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#f5f1ea] text-stone-900">
@@ -51,9 +81,11 @@ export default function SignInPage({ onBack }) {
             </div>
 
             <div className="space-y-5">
-              <p className="text-xs font-medium uppercase tracking-[0.32em] text-stone-600">Welcome back</p>
+              <p className="text-xs font-medium uppercase tracking-[0.32em] text-stone-600">
+                {isRegisterMode ? "Join the community" : "Welcome back"}
+              </p>
               <h1 className="text-4xl font-semibold leading-tight tracking-[-0.06em] text-stone-900">
-                Create a calmer routine.
+                {isRegisterMode ? "Create your green corner." : "Create a calmer routine."}
               </h1>
               <p className="max-w-sm text-base leading-7 text-stone-700">
                 Discover plants, thoughtful styling, and easy care routines made for beautiful living.
@@ -74,72 +106,101 @@ export default function SignInPage({ onBack }) {
               <div className="mb-8 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">Verdant</p>
-                  <h2 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-stone-900">Sign in</h2>
+                  <h2 className="mt-2 text-3xl font-semibold tracking-[-0.06em] text-stone-900">
+                    {isRegisterMode ? "Create account" : "Sign in"}
+                  </h2>
                 </div>
               </div>
 
-              <form onSubmit={handleLogin} className="space-y-5">
-                <div>
-                  <label htmlFor="email" className="mb-2 block text-sm font-medium text-stone-700">
-                    Email address
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="hello@example.com"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none ring-0 transition focus:border-[#244f3d]"
-                  />
-                </div>
+              <Formik
+                initialValues={initialValues}
+                validationSchema={validationSchema}
+                onSubmit={handleSubmit}
+              >
+                {({ isSubmitting: formikSubmitting }) => (
+                  <Form className="space-y-5">
+                    <div>
+                      <label htmlFor="email" className="mb-2 block text-sm font-medium text-stone-700">
+                        Email address
+                      </label>
+                      <Field
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="hello@example.com"
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none ring-0 transition focus:border-[#244f3d]"
+                      />
+                      <ErrorMessage name="email" component="div" className="mt-2 text-sm text-red-600" />
+                    </div>
 
-                <div>
-                  <label htmlFor="password" className="mb-2 block text-sm font-medium text-stone-700">
-                    Password
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    placeholder="Enter your password"
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none ring-0 transition focus:border-[#244f3d]"
-                  />
-                </div>
+                    <div>
+                      <label htmlFor="password" className="mb-2 block text-sm font-medium text-stone-700">
+                        Password
+                      </label>
+                      <Field
+                        id="password"
+                        name="password"
+                        type="password"
+                        placeholder={isRegisterMode ? "Create a secure password" : "Enter your password"}
+                        className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none ring-0 transition focus:border-[#244f3d]"
+                      />
+                      <ErrorMessage name="password" component="div" className="mt-2 text-sm text-red-600" />
+                    </div>
 
-                <div className="flex items-center justify-between text-sm text-stone-600">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" className="h-4 w-4 rounded border-stone-300 text-[#173c2d]" />
-                    Remember me
-                  </label>
-                  <a href="#" className="font-medium text-[#173c2d] hover:text-[#1e4f3f]">
-                    Forgot password?
-                  </a>
-                </div>
+                    {!isRegisterMode && (
+                      <div className="flex items-center justify-between text-sm text-stone-600">
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" className="h-4 w-4 rounded border-stone-300 text-[#173c2d]" />
+                          Remember me
+                        </label>
+                        <a href="#" className="font-medium text-[#173c2d] hover:text-[#1e4f3f]">
+                          Forgot password?
+                        </a>
+                      </div>
+                    )}
 
-                <button
-                  type="submit"
-                  className="w-full rounded-full bg-[#173c2d] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#173c2d]/15 transition hover:bg-[#204a3b]"
-                >
-                  Sign in
-                </button>
-              </form>
+                    <button
+                      type="submit"
+                      disabled={formikSubmitting || isSubmitting}
+                      className="w-full rounded-full bg-[#173c2d] px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#173c2d]/15 transition hover:bg-[#204a3b] disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                      {formikSubmitting || isSubmitting
+                        ? (isRegisterMode ? "Creating account..." : "Signing in...")
+                        : isRegisterMode ? "Create account" : "Sign in"}
+                    </button>
+                  </Form>
+                )}
+              </Formik>
 
-              <div className="mt-7 flex items-center gap-4 text-xs uppercase tracking-[0.22em] text-stone-400">
-                <span className="h-px flex-1 bg-stone-300" />
-                or
-                <span className="h-px flex-1 bg-stone-300" />
-              </div>
+              {!isRegisterMode && (
+                <>
+                  <div className="mt-7 flex items-center gap-4 text-xs uppercase tracking-[0.22em] text-stone-400">
+                    <span className="h-px flex-1 bg-stone-300" />
+                    or
+                    <span className="h-px flex-1 bg-stone-300" />
+                  </div>
 
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                <button type="button" className="rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50">
-                  Google
-                </button>
-                <button type="button" className="rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50">
-                  Apple
-                </button>
-              </div>
+                  <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                    <button type="button" className="rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50">
+                      Google
+                    </button>
+                    <button type="button" className="rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-medium text-stone-700 transition hover:bg-stone-50">
+                      Apple
+                    </button>
+                  </div>
+                </>
+              )}
 
               <p className="mt-7 text-center text-sm text-stone-600">
-                Don’t have an account?{' '}
-                <button type="button" onClick={onBack} className="font-semibold text-[#173c2d] hover:text-[#1d4d3f]">
-                  Create one
+                {isRegisterMode ? "Already have an account?" : "Don’t have an account?"}{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRegisterMode((prev) => !prev);
+                  }}
+                  className="font-semibold text-[#173c2d] hover:text-[#1d4d3f]"
+                >
+                  {isRegisterMode ? "Sign in" : "Create one"}
                 </button>
               </p>
             </div>
