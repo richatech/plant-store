@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_ID: str | None = None
     RAZORPAY_KEY_SECRET: str | None = None
     RAZORPAY_WEBHOOK_SECRET: str | None = None
+    GEMINI_API_KEY: str | None = None
     FRONTEND_URL: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(

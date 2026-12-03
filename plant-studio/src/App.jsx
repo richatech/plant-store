@@ -15,6 +15,7 @@ import ProductDetailPage from "./pages/ProductDetailPage";
 import SignInPage from "./pages/SignInPage";
 import CategoryPage from "./pages/CategoryPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import PlantAssistantChat from "./components/PlantAssistantChat";
 import { useAuth } from "./context/AuthContext";
 
 function AppContent() {
@@ -329,6 +330,8 @@ function AppContent() {
         onCheckout={handleCheckout}
         isProcessing={isPaymentLoading}
       />
+
+      <PlantAssistantChat />
     </>
   );
 }
